@@ -989,8 +989,8 @@ function doPost(e) {
         isFamilyLocked: false,
         activeUserId: 'u_main',
         googleWebhookUrl: '',
-        firebaseConfig: '',
-        familyRoomId: '',
+        firebaseConfig: '{\n  "apiKey": "AIzaSyC9JnbyrijqaDSzToD2rm-bQmVqPNyBgiM",\n  "authDomain": "lifeos-project-1f7e2.firebaseapp.com",\n  "projectId": "lifeos-project-1f7e2",\n  "storageBucket": "lifeos-project-1f7e2.firebasestorage.app",\n  "messagingSenderId": "722729711952",\n  "appId": "1:722729711952:web:1853af9c6f05bc63109455",\n  "measurementId": "G-PL9Z8NW8DY"\n}',
+        familyRoomId: 'family_01',
         notificationPrefs: { morning: '07:00', evening: '21:30', enabled: false },
         users: [
           { id: 'u_main', name: 'حسابي', pin: '1234' }
@@ -1014,6 +1014,8 @@ function doPost(e) {
         if (saved) {
           const parsed = JSON.parse(saved);
           if (parsed && parsed.users && parsed.personalData && parsed.familyData) {
+            if (!parsed.firebaseConfig) parsed.firebaseConfig = '{\n  "apiKey": "AIzaSyC9JnbyrijqaDSzToD2rm-bQmVqPNyBgiM",\n  "authDomain": "lifeos-project-1f7e2.firebaseapp.com",\n  "projectId": "lifeos-project-1f7e2",\n  "storageBucket": "lifeos-project-1f7e2.firebasestorage.app",\n  "messagingSenderId": "722729711952",\n  "appId": "1:722729711952:web:1853af9c6f05bc63109455",\n  "measurementId": "G-PL9Z8NW8DY"\n}';
+            if (!parsed.familyRoomId) parsed.familyRoomId = 'family_01';
             return parsed;
           }
         }
@@ -2183,16 +2185,20 @@ function doPost(e) {
     function parseFirebaseConfig(raw) {
       if (!raw) return null;
       try {
-        let cleaned = raw.trim();
-        // Support pasting either JSON or JS object literal from Firebase Console
+        let cleaned = raw
+          .replace(/[\u200E\u200F\u202A-\u202E\u00A0]/g, ' ')
+          .replace(/[\u201C\u201D]/g, '"')
+          .replace(/[\u2018\u2019]/g, "'")
+          .trim();
         if (cleaned.includes('=')) {
           cleaned = cleaned.substring(cleaned.indexOf('=') + 1).trim();
         }
         if (cleaned.endsWith(';')) cleaned = cleaned.slice(0, -1).trim();
-        // Quote unquoted keys if user pasted JS object
-        if (!cleaned.startsWith('{"')) {
-          cleaned = cleaned.replace(/([a-zA-Z0-9_]+)\s*:/g, '"$1":').replace(/'/g, '"');
-        }
+        // Quote only unquoted JS object keys (after { or ,), never colons inside strings
+        cleaned = cleaned
+          .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
+          .replace(/'([^']*)'/g, '"$1"')
+          .replace(/,\s*}/g, '}');
         return JSON.parse(cleaned);
       } catch (e) {
         return null;
