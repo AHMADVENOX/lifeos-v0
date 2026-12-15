@@ -48,6 +48,9 @@
       backdrop-filter: blur(10px);
     }
   </style>
+  <!-- Firebase Compat SDK (Firestore Real-time Sync) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 </head>
 <body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-300 min-h-screen flex flex-col">
 
@@ -817,8 +820,15 @@ function doPost(e) {
         </div>
 
         <div>
-          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1.5">إعدادات Firebase Config (JSON):</label>
-          <textarea id="firebase-config-input" rows="6" placeholder='{"apiKey": "...", "authDomain": "...", "projectId": "...", "messagingSenderId": "...", "appId": "..."}' class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-mono text-left dir-ltr focus:outline-none focus:ring-2 focus:ring-amber-500"></textarea>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">كود غرفة الأسرة المشترك (Family Room ID):</label>
+          <input type="text" id="firebase-family-id-input" placeholder="مثال: family_ahmed_01 (نفس الكود على كل أجهزة الأسرة)" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono text-left dir-ltr focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          <p class="text-[11px] text-slate-400 mt-1">كل فرد يكتب نفس الكود ونفس الـ Config ليتزامن قسم الأسرة لحظياً بينكم.</p>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1">إعدادات Firebase Config (JSON):</label>
+          <textarea id="firebase-config-input" rows="5" placeholder='{"apiKey": "...", "authDomain": "...", "projectId": "...", "messagingSenderId": "...", "appId": "..."}' class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-mono text-left dir-ltr focus:outline-none focus:ring-2 focus:ring-amber-500"></textarea>
+          <div id="firebase-sync-status" class="text-[11px] font-bold mt-1.5 text-slate-500">الحالة: غير متصل بـ Firestore</div>
         </div>
 
         <div class="flex justify-end gap-2">
@@ -980,6 +990,7 @@ function doPost(e) {
         activeUserId: 'u_main',
         googleWebhookUrl: '',
         firebaseConfig: '',
+        familyRoomId: '',
         notificationPrefs: { morning: '07:00', evening: '21:30', enabled: false },
         users: [
           { id: 'u_main', name: 'حسابي', pin: '1234' }
@@ -1012,11 +1023,14 @@ function doPost(e) {
       return createInitialCleanState();
     }
 
-    function saveState(syncGoogle = false) {
+    function saveState(syncRemote = false) {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        if (syncGoogle && state.googleWebhookUrl) {
+        if (syncRemote && state.googleWebhookUrl) {
           pushToGoogleSheets();
+        }
+        if (syncRemote && firestoreDb && state.familyRoomId) {
+          pushFamilyToFirestore();
         }
       } catch (e) {
         console.error(e);
@@ -1047,6 +1061,10 @@ function doPost(e) {
         weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
       });
       renderAll();
+      initFirebaseSync();
+      if (state.notificationPrefs && state.notificationPrefs.enabled) {
+        scheduleCapacitorNotifications(state.notificationPrefs.morning, state.notificationPrefs.evening, false);
+      }
     });
 
     function renderAll() {
@@ -2148,30 +2166,195 @@ function doPost(e) {
     }
 
     // =========================================================================
-    // FIREBASE & NOTIFICATIONS MODAL LOGIC
+    // FIREBASE FIRESTORE REAL-TIME SYNC & CAPACITOR NOTIFICATIONS
     // =========================================================================
+    let firestoreDb = null;
+    let firestoreUnsubscribe = null;
+    let isApplyingRemoteUpdate = false;
+
+    function updateFirebaseStatusUI(text, isOk = false) {
+      const el = document.getElementById('firebase-sync-status');
+      if (el) {
+        el.textContent = 'الحالة: ' + text;
+        el.className = `text-[11px] font-bold mt-1.5 ${isOk ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500'}`;
+      }
+    }
+
+    function parseFirebaseConfig(raw) {
+      if (!raw) return null;
+      try {
+        let cleaned = raw.trim();
+        // Support pasting either JSON or JS object literal from Firebase Console
+        if (cleaned.includes('=')) {
+          cleaned = cleaned.substring(cleaned.indexOf('=') + 1).trim();
+        }
+        if (cleaned.endsWith(';')) cleaned = cleaned.slice(0, -1).trim();
+        // Quote unquoted keys if user pasted JS object
+        if (!cleaned.startsWith('{"')) {
+          cleaned = cleaned.replace(/([a-zA-Z0-9_]+)\s*:/g, '"$1":').replace(/'/g, '"');
+        }
+        return JSON.parse(cleaned);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function initFirebaseSync() {
+      if (typeof firebase === 'undefined') {
+        updateFirebaseStatusUI('مكتبة Firebase غير محملة (أوفلاين)');
+        return;
+      }
+      const cfg = parseFirebaseConfig(state.firebaseConfig);
+      const roomId = (state.familyRoomId || '').trim();
+      if (!cfg || !cfg.projectId || !roomId) {
+        updateFirebaseStatusUI('أدخل كود الأسرة و Firebase Config للتفعيل');
+        return;
+      }
+
+      try {
+        if (!firebase.apps.length) {
+          firebase.initializeApp(cfg);
+        }
+        firestoreDb = firebase.firestore();
+        if (firestoreUnsubscribe) firestoreUnsubscribe();
+
+        const docRef = firestoreDb.collection('life_os_families').doc(roomId);
+        firestoreUnsubscribe = docRef.onSnapshot((doc) => {
+          if (doc.exists) {
+            const remote = doc.data();
+            if (remote && remote.familyData) {
+              isApplyingRemoteUpdate = true;
+              state.familyData = remote.familyData;
+              if (Array.isArray(remote.users) && remote.users.length > 0) {
+                remote.users.forEach(ru => {
+                  if (!state.users.find(lu => lu.id === ru.id)) {
+                    state.users.push(ru);
+                  }
+                });
+              }
+              try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+              renderAll();
+              isApplyingRemoteUpdate = false;
+            }
+          } else {
+            // First time creating this family room on Firestore
+            pushFamilyToFirestore();
+          }
+          updateFirebaseStatusUI(`متصل لحظياً بغرفة الأسرة (${roomId})`, true);
+        }, (err) => {
+          console.error('Firestore listen error:', err);
+          updateFirebaseStatusUI('تعذر الاتصال بـ Firestore (تأكد من Test Mode)');
+        });
+      } catch (e) {
+        console.error('Firebase init error:', e);
+        updateFirebaseStatusUI('صيغة Firebase Config غير صحيحة');
+      }
+    }
+
+    function pushFamilyToFirestore() {
+      if (!firestoreDb || !state.familyRoomId || isApplyingRemoteUpdate) return;
+      try {
+        firestoreDb.collection('life_os_families').doc(state.familyRoomId.trim()).set({
+          familyData: state.familyData,
+          users: state.users.map(u => ({ id: u.id, name: u.name, pin: u.pin || '1234' })),
+          updatedAt: new Date().toISOString()
+        }, { merge: true }).catch(err => console.error('Firestore write error:', err));
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
     function openFirebaseModal() {
       document.getElementById('firebase-config-input').value = state.firebaseConfig || '';
+      document.getElementById('firebase-family-id-input').value = state.familyRoomId || '';
       if (state.notificationPrefs) {
         document.getElementById('notif-morning-time').value = state.notificationPrefs.morning || '07:00';
         document.getElementById('notif-evening-time').value = state.notificationPrefs.evening || '21:30';
       }
+      if (firestoreDb && state.familyRoomId) {
+        updateFirebaseStatusUI(`متصل لحظياً بغرفة الأسرة (${state.familyRoomId})`, true);
+      }
       openModal('firebase-modal');
     }
 
-    function saveFirebaseSettings() {
+    async function saveFirebaseSettings() {
       state.firebaseConfig = document.getElementById('firebase-config-input').value.trim();
-      state.notificationPrefs = {
-        morning: document.getElementById('notif-morning-time').value,
-        evening: document.getElementById('notif-evening-time').value,
-        enabled: true
-      };
+      state.familyRoomId = document.getElementById('firebase-family-id-input').value.trim();
+      const morning = document.getElementById('notif-morning-time').value || '07:00';
+      const evening = document.getElementById('notif-evening-time').value || '21:30';
+
+      state.notificationPrefs = { morning, evening, enabled: true };
       saveState();
+      initFirebaseSync();
+      await scheduleCapacitorNotifications(morning, evening, true);
       closeModal('firebase-modal');
-      showToast('تم حفظ إعدادات Firebase والإشعارات');
+      showToast('تم حفظ إعدادات Firebase وجدولة الإشعارات');
     }
 
-    function requestNotificationPermission() {
+    async function scheduleCapacitorNotifications(morningTime, eveningTime, showFeedback = false) {
+      try {
+        const cap = window.Capacitor;
+        const LocalNotifications = cap && cap.Plugins && cap.Plugins.LocalNotifications;
+        if (!LocalNotifications) return false;
+
+        const perm = await LocalNotifications.requestPermissions();
+        if (perm && perm.display === 'granted') {
+          const [mH, mM] = (morningTime || '07:00').split(':').map(Number);
+          const [eH, eM] = (eveningTime || '21:30').split(':').map(Number);
+
+          await LocalNotifications.cancel({ notifications: [{ id: 101 }, { id: 102 }] });
+          await LocalNotifications.schedule({
+            notifications: [
+              {
+                id: 101,
+                title: 'بداية يوم جديد - Life OS',
+                body: 'لا تنسَ أذكار الصباح ومراجعة نقطتك المحورية اليوم.',
+                schedule: { on: { hour: isNaN(mH) ? 7 : mH, minute: isNaN(mM) ? 0 : mM }, repeats: true }
+              },
+              {
+                id: 102,
+                title: 'مراجعة الأرشيف اليومي - Life OS',
+                body: 'راجع نقاطك اليوم واكتشف المهام المتبقية قبل النوم.',
+                schedule: { on: { hour: isNaN(eH) ? 21 : eH, minute: isNaN(eM) ? 30 : eM }, repeats: true }
+              }
+            ]
+          });
+          if (showFeedback) showToast('تمت جدولة إشعارات الموبايل اليومية بنجاح');
+          return true;
+        }
+      } catch (e) {
+        console.warn('Capacitor LocalNotifications error:', e);
+      }
+      return false;
+    }
+
+    async function requestNotificationPermission() {
+      const morning = document.getElementById('notif-morning-time').value || '07:00';
+      const evening = document.getElementById('notif-evening-time').value || '21:30';
+
+      // 1. Try native Android Capacitor LocalNotifications first
+      try {
+        const cap = window.Capacitor;
+        const LocalNotifications = cap && cap.Plugins && cap.Plugins.LocalNotifications;
+        if (LocalNotifications) {
+          const perm = await LocalNotifications.requestPermissions();
+          if (perm && perm.display === 'granted') {
+            await scheduleCapacitorNotifications(morning, evening, false);
+            await LocalNotifications.schedule({
+              notifications: [{
+                id: 999,
+                title: 'تجربة إشعار Life OS',
+                body: 'إشعارات التطبيق تعمل بنجاح على موبايلك!',
+                schedule: { at: new Date(Date.now() + 2000) }
+              }]
+            });
+            showToast('سيصلك إشعار تجريبي خلال ثانيتين!');
+            return;
+          }
+        }
+      } catch (e) {}
+
+      // 2. Fallback to Browser Web Notification API
       if (typeof Notification === 'undefined') {
         showToast('التنبيهات المحلية ستعمل تلقائياً عند التثبيت كـ APK', 'info');
         return;
