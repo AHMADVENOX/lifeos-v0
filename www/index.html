@@ -1,0 +1,2200 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام إدارة الحياة والأسرة | Life OS</title>
+  <!-- Google Fonts: Cairo & Tajawal -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    if (typeof tailwind !== "undefined") {
+      tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'Tajawal', 'sans-serif'],
+          }
+        }
+      }
+    }
+    }
+  </script>
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    body {
+      font-family: 'Cairo', 'Tajawal', sans-serif;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(156, 163, 175, 0.4);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(156, 163, 175, 0.7);
+    }
+    .glass-card {
+      backdrop-filter: blur(10px);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-300 min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 left-5 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- ===================================================================== -->
+  <!-- TOP HEADER & SPACE / MEMBER NAVIGATION                                -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 glass-card border-b border-slate-200 dark:border-slate-800 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 space-y-3">
+
+      <!-- Top Row: Brand, Active User Profile, Google & Theme Actions -->
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+
+        <!-- Brand -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-emerald-600 flex items-center justify-center text-white shadow-md">
+              <i class="fa-solid fa-compass text-lg"></i>
+            </div>
+            <div>
+              <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight">
+                نظام الحياة والأسرة <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-300 mr-1">Life OS v3</span>
+              </h1>
+              <p class="text-xs text-slate-500 dark:text-slate-400" id="header-date-display">جاري تحميل التاريخ...</p>
+            </div>
+          </div>
+
+          <!-- Mobile Quick Icons -->
+          <div class="flex items-center gap-2 lg:hidden">
+            <button onclick="openFirebaseModal()" class="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-800" title="Firebase والإشعارات">
+              <i class="fa-solid fa-bell"></i>
+            </button>
+            <button onclick="openGoogleModal()" class="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800" title="ربط جوجل">
+              <i class="fa-brands fa-google"></i>
+            </button>
+            <button onclick="toggleTheme()" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300" title="تبديل المظهر">
+              <i id="theme-icon-mobile" class="fa-solid fa-moon"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Active Member Profile Switcher + Action Controls -->
+        <div class="flex flex-wrap items-center justify-between sm:justify-end gap-2.5">
+
+          <!-- Active User Selector -->
+          <div class="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700">
+            <i class="fa-solid fa-id-badge text-indigo-600 dark:text-indigo-400"></i>
+            <span class="text-xs text-slate-500 dark:text-slate-400 hidden sm:inline">الحساب:</span>
+            <select id="active-user-select" onchange="switchActiveUser(this.value)" class="bg-transparent text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-100 focus:outline-none cursor-pointer">
+            </select>
+            <button onclick="openRenameMemberModal()" class="p-1 rounded-lg text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 text-xs transition" title="تعديل اسم الحساب">
+              <i class="fa-solid fa-pen"></i>
+            </button>
+            <button onclick="openAddMemberModal()" class="px-2 py-0.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold transition" title="إضافة فرد جديد للأسرة">
+              <i class="fa-solid fa-user-plus"></i>
+            </button>
+          </div>
+
+          <!-- Desktop Utility Buttons -->
+          <div class="hidden lg:flex items-center gap-2">
+            <button onclick="openFirebaseModal()" class="flex items-center gap-2 px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition" title="إعداد Firebase والإشعارات">
+              <i class="fa-solid fa-bell"></i>
+              <span>Firebase والإشعارات</span>
+            </button>
+            <button onclick="openGoogleModal()" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
+              <i class="fa-brands fa-google"></i>
+              <span>ربط جوجل</span>
+            </button>
+            <button onclick="exportJSON()" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition" title="تصدير نسخة JSON">
+              <i class="fa-solid fa-download"></i>
+            </button>
+            <label class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer" title="استيراد ملف JSON">
+              <i class="fa-solid fa-upload"></i>
+              <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
+            </label>
+            <button onclick="toggleTheme()" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition" title="تبديل المظهر">
+              <i id="theme-icon-desktop" class="fa-solid fa-moon"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Second Row: Main Space Switcher Tabs -->
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 w-full lg:w-auto">
+          <button id="tab-space-personal" onclick="switchMainSpace('personal')" class="flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all bg-indigo-600 text-white shadow-sm">
+            <i class="fa-solid fa-user-lock"></i>
+            <span>مساحتي الشخصية</span>
+          </button>
+
+          <button id="tab-space-family" onclick="switchMainSpace('family')" class="flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
+            <i class="fa-solid fa-people-roof text-emerald-600 dark:text-emerald-400"></i>
+            <span>مساحة الأسرة المشتركة</span>
+          </button>
+
+          <button id="tab-space-locked" onclick="activateFamilyLockMode()" class="flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/70 hover:bg-amber-100 dark:hover:bg-amber-900/50">
+            <i class="fa-solid fa-shield-halved"></i>
+            <span>وضع الأسرة فقط (قفل الخاص)</span>
+          </button>
+        </div>
+
+        <!-- Mobile JSON Export/Import -->
+        <div class="flex lg:hidden items-center justify-end gap-2 text-xs">
+          <button onclick="exportJSON()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold">
+            <i class="fa-solid fa-download ml-1"></i> تصدير
+          </button>
+          <label class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold cursor-pointer">
+            <i class="fa-solid fa-upload ml-1"></i> استيراد
+            <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- Banner when Family Lock Mode is active -->
+  <div id="locked-mode-banner" class="hidden bg-amber-50 dark:bg-amber-950/60 border-b border-amber-200 dark:border-amber-800 px-4 py-3">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm text-amber-900 dark:text-amber-200">
+      <div class="flex items-center gap-2">
+        <i class="fa-solid fa-lock text-amber-600 dark:text-amber-400"></i>
+        <span><strong>وضع مشاركة الأسرة مُفعّل:</strong> تم قفل المساحة الشخصية وإخفاؤها. يظهر قسم الأسرة فقط.</span>
+      </div>
+      <button onclick="openUnlockModal()" class="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs transition shrink-0">
+        <i class="fa-solid fa-key ml-1"></i> فتح المساحة الشخصية (PIN)
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN CONTENT WORKSPACE                                                -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5">
+
+    <!-- =================================================================== -->
+    <!-- SPACE 1: PERSONAL SPACE (مساحتي الشخصية - اختصار وفصل بأيقونات)     -->
+    <!-- =================================================================== -->
+    <div id="view-personal-space" class="space-y-5">
+
+      <!-- Compact Privacy Header -->
+      <div class="bg-indigo-50/90 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/60 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+            <i class="fa-solid fa-user-shield text-sm"></i>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-sm sm:text-base font-extrabold text-indigo-950 dark:text-indigo-100">
+                المساحة الشخصية: <span id="personal-owner-label" class="text-indigo-600 dark:text-indigo-400"></span>
+              </h2>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700 dark:bg-indigo-900/80 dark:text-indigo-300">
+                <i class="fa-solid fa-eye-slash ml-1"></i> خاصة
+              </span>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="selectPersonalSection('archive')" class="flex items-center gap-1.5 bg-amber-50 dark:bg-amber-950/50 px-3 py-1.5 rounded-xl border border-amber-200 dark:border-amber-800/70 hover:bg-amber-100 transition">
+            <i class="fa-solid fa-trophy text-amber-500 text-xs"></i>
+            <span id="personal-points-badge" class="text-xs sm:text-sm font-extrabold text-amber-700 dark:text-amber-300">0 نقطة</span>
+          </button>
+          <div class="flex items-center gap-2 bg-white dark:bg-slate-900 px-3 py-1.5 rounded-xl border border-indigo-100 dark:border-slate-800">
+            <span class="text-xs text-slate-500 dark:text-slate-400">التوازن:</span>
+            <span id="personal-overall-score" class="text-sm font-extrabold text-indigo-600 dark:text-indigo-400">0%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Personal Separated Icons Navigation Bar -->
+      <div class="bg-white dark:bg-slate-900 p-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div id="personal-icon-nav" class="flex flex-wrap items-center gap-2">
+          <!-- Populated dynamically: Pivot Dashboard + 7 Separated Life Area Icons + Personal Calendar -->
+        </div>
+      </div>
+
+      <!-- Personal Active View Container -->
+      <!-- A) Main Dashboard: النقطة المحورية (Pivotal Focus Dashboard) -->
+      <div id="personal-panel-pivot" class="space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Pivotal Focus Main Card (8 cols) -->
+          <section class="lg:col-span-8 bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-900 rounded-2xl p-5 sm:p-6 text-white shadow-lg relative overflow-hidden flex flex-col justify-between">
+            <div class="absolute -left-10 -top-10 w-44 h-44 bg-white/10 rounded-full blur-2xl pointer-events-none"></div>
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-indigo-100 text-xs font-bold">
+                  <i class="fa-solid fa-bullseye text-amber-300"></i>
+                  النقطة المحورية (الداشبورد الرئيسية)
+                </span>
+                <button onclick="openEditPivotModal('personal')" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold transition flex items-center gap-1.5">
+                  <i class="fa-solid fa-pen-to-square"></i> تحديد / تعديل المحور
+                </button>
+              </div>
+
+              <h3 id="personal-pivot-title" class="text-lg sm:text-2xl font-extrabold mb-1.5 leading-snug"></h3>
+              <p id="personal-pivot-desc" class="text-indigo-100/90 text-xs sm:text-sm mb-4 leading-relaxed"></p>
+
+              <div class="mb-4">
+                <div class="flex justify-between text-xs font-bold mb-1">
+                  <span class="text-indigo-200">نسبة إنجاز المحور</span>
+                  <span id="personal-pivot-pct" class="text-amber-300">0%</span>
+                </div>
+                <div class="w-full h-2 bg-black/30 rounded-full overflow-hidden">
+                  <div id="personal-pivot-bar" class="h-full bg-gradient-to-l from-amber-300 to-emerald-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-black/20 rounded-xl p-3.5 border border-white/10">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold text-indigo-200">خطوات التنفيذ:</span>
+                <button onclick="promptAddPivotStep('personal')" class="text-xs text-amber-300 hover:text-amber-200 font-bold flex items-center gap-1">
+                  <i class="fa-solid fa-plus"></i> خطوة جديدة
+                </button>
+              </div>
+              <ul id="personal-pivot-steps" class="space-y-1.5 max-h-44 overflow-y-auto pr-1">
+              </ul>
+            </div>
+          </section>
+
+          <!-- Compact Personal Summary Card (4 cols) -->
+          <section class="lg:col-span-4 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between space-y-4">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                  <i class="fa-solid fa-calendar-days text-indigo-600 dark:text-indigo-400"></i>
+                  أقرب المواعيد الشخصية
+                </h3>
+                <button onclick="selectPersonalSection('calendar')" class="text-xs text-indigo-600 dark:text-indigo-400 font-bold hover:underline">عرض الكل</button>
+              </div>
+              <div id="personal-mini-calendar" class="space-y-2"></div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 dark:border-slate-800">
+              <button onclick="openAddEventModal('personal')" class="w-full py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 text-xs font-bold transition flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-plus"></i> إضافة موعد أو عيد ميلاد
+              </button>
+            </div>
+          </section>
+        </div>
+
+        <!-- Compact Quick-Access Grid of Separated Personal Life Areas -->
+        <section>
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+              <i class="fa-solid fa-grid-2 text-indigo-600 dark:text-indigo-400"></i>
+              الجوانب الحياتية (اختر جانباً للعرض المختصر)
+            </h3>
+          </div>
+          <div id="personal-summary-cards" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+            <!-- Compact Icon Cards for الدين, العقيدة, التعليم, التطوير, الصحة, العمل, صلة الرحم -->
+          </div>
+        </section>
+      </div>
+
+      <!-- B) Focused Single Life Area View (when clicking any life area icon) -->
+      <div id="personal-panel-area" class="hidden">
+        <!-- Rendered dynamically for the selected life area -->
+      </div>
+
+      <!-- C) Full Personal Calendar View -->
+      <div id="personal-panel-calendar" class="hidden bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+              <i class="fa-solid fa-calendar-days text-base"></i>
+            </div>
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900 dark:text-white">تقويمي الخاص وأعياد الميلاد</h3>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">مواعيدك ومناسباتك الشخصية</p>
+            </div>
+          </div>
+          <button onclick="openAddEventModal('personal')" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition flex items-center gap-1.5">
+            <i class="fa-solid fa-plus"></i> إضافة
+          </button>
+        </div>
+        <div id="personal-calendar-list" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+      </div>
+
+      <!-- D) Points & Daily/Weekly Archive View -->
+      <div id="personal-panel-archive" class="hidden space-y-5">
+        <!-- Rendered dynamically by renderArchivePanel() -->
+      </div>
+
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- SPACE 2: FAMILY SHARED SPACE (مساحة الأسرة المشتركة - للجميع)       -->
+    <!-- =================================================================== -->
+    <div id="view-family-space" class="hidden space-y-5">
+
+      <!-- Compact Family Space Header Bar -->
+      <div class="bg-emerald-50/90 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+            <i class="fa-solid fa-people-roof"></i>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-sm sm:text-base font-extrabold text-emerald-950 dark:text-emerald-100">لوحة الأسرة المشتركة</h2>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/80 dark:text-emerald-300">
+                <i class="fa-solid fa-users ml-1"></i> للجميع
+              </span>
+            </div>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5" id="family-members-pills"></div>
+      </div>
+
+      <!-- Family Sub-Navigation -->
+      <div class="flex flex-wrap gap-2 bg-white dark:bg-slate-900 p-2 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+        <button onclick="setFamilySubTab('operations')" id="fsub-btn-operations" class="flex-1 sm:flex-initial px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-2 bg-emerald-600 text-white shadow-sm">
+          <i class="fa-solid fa-list-check"></i>
+          <span>داشبورد الأعمال والمصاريف والتقويم</span>
+        </button>
+        <button onclick="setFamilySubTab('areas')" id="fsub-btn-areas" class="flex-1 sm:flex-initial px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
+          <i class="fa-solid fa-shapes"></i>
+          <span>الجوانب الحياتية للأسرة</span>
+        </button>
+      </div>
+
+      <!-- SUB-VIEW A: FAMILY DASHBOARD (Chores, Shared Calendar, Shared Expenses) -->
+      <div id="family-subview-operations" class="space-y-5">
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Household Chores Board (7 cols) -->
+          <section class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                  <i class="fa-solid fa-broom text-sm"></i>
+                </div>
+                <div>
+                  <h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">توزيع الأعمال المنزلية</h3>
+                </div>
+              </div>
+              <select id="chore-filter-select" onchange="renderFamilyChores()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold focus:outline-none">
+                <option value="all">الجميع</option>
+              </select>
+            </div>
+
+            <form onsubmit="addFamilyChore(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+              <input type="text" id="chore-title-input" required placeholder="مهمة منزلية..." class="sm:col-span-5 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <select id="chore-assignee-input" class="sm:col-span-3 px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold"></select>
+              <select id="chore-freq-input" class="sm:col-span-2 px-2 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold">
+                <option value="يومي">يومي</option>
+                <option value="أسبوعي">أسبوعي</option>
+                <option value="مرة واحدة">مرة</option>
+              </select>
+              <button type="submit" class="sm:col-span-2 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+                <i class="fa-solid fa-plus"></i> إضافة
+              </button>
+            </form>
+
+            <div id="family-chores-list" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+          </section>
+
+          <!-- Family Shared Calendar (5 cols) -->
+          <section class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between space-y-3">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-8 h-8 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 flex items-center justify-center">
+                    <i class="fa-solid fa-calendar-check text-sm"></i>
+                  </div>
+                  <h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">التقويم العائلي المشترك</h3>
+                </div>
+                <button onclick="openAddEventModal('family')" class="px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition flex items-center gap-1">
+                  <i class="fa-solid fa-plus"></i> مناسبة
+                </button>
+              </div>
+              <div id="family-calendar-list" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Family Shared Expenses Tracker -->
+        <section class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-400 flex items-center justify-center">
+                <i class="fa-solid fa-wallet"></i>
+              </div>
+              <h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">دفع مصاريف الأسرة المشتركة</h3>
+            </div>
+            <div class="px-3.5 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800">
+              <span class="text-xs text-emerald-700 dark:text-emerald-300 font-semibold ml-1">الإجمالي:</span>
+              <span id="family-expenses-total" class="text-sm font-extrabold text-emerald-800 dark:text-emerald-200">0 ج.م</span>
+            </div>
+          </div>
+
+          <form onsubmit="addFamilyExpense(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2 bg-slate-50 dark:bg-slate-800/50 p-3 rounded-2xl border border-slate-200 dark:border-slate-700">
+            <input type="text" id="exp-title-input" required placeholder="بند المصروف..." class="lg:col-span-2 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <input type="number" id="exp-amount-input" required min="1" step="any" placeholder="المبلغ" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <select id="exp-cat-input" class="px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold">
+              <option value="طعام ومقاضي">طعام ومقاضي</option>
+              <option value="فواتير وخدمات">فواتير وخدمات</option>
+              <option value="صيانة ومنزل">صيانة ومنزل</option>
+              <option value="تعليم وصحة">تعليم وصحة</option>
+              <option value="أخرى">أخرى</option>
+            </select>
+            <select id="exp-payer-input" class="px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold"></select>
+            <button type="submit" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+              <i class="fa-solid fa-plus ml-1"></i> تسجيل
+            </button>
+          </form>
+
+          <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+            <table class="w-full text-right text-xs">
+              <thead class="bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-700">
+                <tr>
+                  <th class="py-2.5 px-3">البند</th>
+                  <th class="py-2.5 px-3">التصنيف</th>
+                  <th class="py-2.5 px-3">قام بالدفع</th>
+                  <th class="py-2.5 px-3">التاريخ</th>
+                  <th class="py-2.5 px-3">المبلغ</th>
+                  <th class="py-2.5 px-3 text-center">حذف</th>
+                </tr>
+              </thead>
+              <tbody id="family-expenses-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- SUB-VIEW B: FAMILY LIFE AREAS (مفصولة بأيقونات ومختصرة) -->
+      <div id="family-subview-areas" class="hidden space-y-5">
+
+        <!-- Family Icon Navigation Bar -->
+        <div class="bg-white dark:bg-slate-900 p-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div id="family-icon-nav" class="flex flex-wrap items-center gap-2">
+            <!-- Populated dynamically: Family Pivot + الدين, التعليم, الصحة, الميزانية, صلة الرحم -->
+          </div>
+        </div>
+
+        <!-- Family Pivot View -->
+        <div id="family-panel-pivot" class="space-y-5">
+          <section class="bg-gradient-to-br from-emerald-600 via-teal-700 to-slate-900 rounded-2xl p-5 sm:p-6 text-white shadow-lg relative overflow-hidden">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-emerald-100 text-xs font-bold">
+                <i class="fa-solid fa-flag-checkered text-amber-300"></i>
+                المشروع الأسري المحوري
+              </span>
+              <button onclick="openEditPivotModal('family')" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold transition flex items-center gap-1.5">
+                <i class="fa-solid fa-pen-to-square"></i> تعديل المشروع
+              </button>
+            </div>
+
+            <h3 id="family-pivot-title" class="text-lg sm:text-2xl font-extrabold mb-1.5"></h3>
+            <p id="family-pivot-desc" class="text-emerald-100/90 text-xs sm:text-sm mb-4"></p>
+
+            <div class="mb-4">
+              <div class="flex justify-between text-xs font-bold mb-1">
+                <span>نسبة الإنجاز العائلي</span>
+                <span id="family-pivot-pct" class="text-amber-300">0%</span>
+              </div>
+              <div class="w-full h-2 bg-black/30 rounded-full overflow-hidden">
+                <div id="family-pivot-bar" class="h-full bg-amber-300 rounded-full transition-all duration-500" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <div class="bg-black/20 rounded-xl p-3.5 border border-white/10">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold text-emerald-200">خطوات التعاون الأسري:</span>
+                <button onclick="promptAddPivotStep('family')" class="text-xs text-amber-300 hover:text-amber-200 font-bold">
+                  <i class="fa-solid fa-plus"></i> خطوة جديدة
+                </button>
+              </div>
+              <ul id="family-pivot-steps" class="grid grid-cols-1 md:grid-cols-2 gap-2"></ul>
+            </div>
+          </section>
+
+          <!-- Compact Family Life Areas Summary Cards -->
+          <div id="family-summary-cards" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"></div>
+        </div>
+
+        <!-- Focused Single Family Life Area View -->
+        <div id="family-panel-area" class="hidden"></div>
+
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-3.5 px-4 mt-8">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+      <p>نظام إدارة الحياة والأسرة (Life OS) — نسخة نظيفة بدون بيانات افتراضية</p>
+      <button onclick="openConfirmClearModal()" class="text-rose-500 hover:underline font-semibold">مسح جميع البيانات والبدء من جديد</button>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- MODALS                                                                -->
+  <!-- ===================================================================== -->
+
+  <!-- Modal 1: Google Sheets Integration Modal -->
+  <div id="google-modal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-2xl w-full border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+            <i class="fa-brands fa-google text-lg"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900 dark:text-white">ربط قاعدة البيانات مع Google Sheets</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">مزامنة بيانات كل فرد وبيانات الأسرة المشتركة</p>
+          </div>
+        </div>
+        <button onclick="closeModal('google-modal')" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-white">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 text-xs sm:text-sm">
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1.5">رابط Google Apps Script Web App URL:</label>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input type="url" id="google-webhook-input" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-left dir-ltr focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <button onclick="saveGoogleWebhook()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition shrink-0">
+              حفظ ومزامنة
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-slate-50 dark:bg-slate-950 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
+          <div class="flex items-center justify-between mb-2">
+            <span class="font-bold text-slate-800 dark:text-slate-200">كود Google Apps Script:</span>
+            <button onclick="copyAppsScriptCode()" class="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5">
+              <i class="fa-solid fa-copy"></i> نسخ الكود
+            </button>
+          </div>
+          <pre id="apps-script-code" class="text-[11px] leading-relaxed text-slate-700 dark:text-slate-300 overflow-x-auto p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-left" dir="ltr">// 1. أنشئ Google Sheet جديد -> Extensions -> Apps Script
+// 2. الصق الكود واضغط Deploy -> New deployment -> Web app (Anyone)
+
+function doGet(e) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const userId = (e && e.parameter && e.parameter.userId) ? e.parameter.userId : null;
+  const familySheet = ss.getSheetByName('Family_Shared') || ss.insertSheet('Family_Shared');
+  const familyRaw = familySheet.getRange('A1').getValue();
+  let personalRaw = null;
+  if (userId) {
+    const personalSheet = ss.getSheetByName('Personal_' + userId);
+    if (personalSheet) personalRaw = personalSheet.getRange('A1').getValue();
+  }
+  return ContentService.createTextOutput(JSON.stringify({
+    status: 'ok',
+    personalData: personalRaw ? JSON.parse(personalRaw) : null,
+    familyData: familyRaw ? JSON.parse(familyRaw) : null
+  })).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const payload = JSON.parse(e.postData.contents);
+  if (payload.familyData) {
+    const familySheet = ss.getSheetByName('Family_Shared') || ss.insertSheet('Family_Shared');
+    familySheet.getRange('A1').setValue(JSON.stringify(payload.familyData));
+  }
+  if (payload.personalData) {
+    Object.keys(payload.personalData).forEach(uid => {
+      const pSheet = ss.getSheetByName('Personal_' + uid) || ss.insertSheet('Personal_' + uid);
+      pSheet.getRange('A1').setValue(JSON.stringify(payload.personalData[uid]));
+    });
+  }
+  return ContentService.createTextOutput(JSON.stringify({ status: 'synced' }))
+    .setMimeType(ContentService.MimeType.JSON);
+}</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Add Calendar Event / Birthday -->
+  <div id="event-modal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="event-modal-heading" class="text-base font-extrabold text-slate-900 dark:text-white">إضافة موعد</h3>
+        <button onclick="closeModal('event-modal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form onsubmit="saveNewEvent(event)" class="space-y-3 text-sm">
+        <input type="hidden" id="event-scope-input" value="personal" />
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">النوع</label>
+          <select id="event-type-input" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-semibold">
+            <option value="birthday">🎂 عيد ميلاد</option>
+            <option value="event">📅 موعد / مناسبة</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">العنوان</label>
+          <input type="text" id="event-title-input" required placeholder="اكتب العنوان..." class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">التاريخ</label>
+          <input type="date" id="event-date-input" required class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('event-modal')" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-xs">إلغاء</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs">حفظ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 3: Edit Pivot Focus -->
+  <div id="pivot-modal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="pivot-modal-heading" class="text-base font-extrabold text-slate-900 dark:text-white">تعديل النقطة المحورية</h3>
+        <button onclick="closeModal('pivot-modal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form onsubmit="savePivotEdit(event)" class="space-y-3 text-sm">
+        <input type="hidden" id="pivot-scope-input" value="personal" />
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">العنوان</label>
+          <input type="text" id="edit-pivot-title" required placeholder="ما هو أهم هدف تركز عليه الآن؟" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">الوصف المختصر</label>
+          <textarea id="edit-pivot-desc" rows="3" placeholder="تفاصيل الهدف المحوري..." class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('pivot-modal')" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-xs">إلغاء</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs">حفظ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 4: Add Family Member -->
+  <div id="member-modal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900 dark:text-white">إضافة فرد للأسرة</h3>
+        <button onclick="closeModal('member-modal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form onsubmit="saveNewMember(event)" class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">الاسم</label>
+          <input type="text" id="new-member-name" required placeholder="اكتب اسم الفرد..." class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">رمز PIN الخاص به</label>
+          <input type="text" id="new-member-pin" maxlength="6" value="1234" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-left dir-ltr" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('member-modal')" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-xs">إلغاء</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs">إضافة</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 5: Rename Active Member -->
+  <div id="rename-member-modal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900 dark:text-white">تعديل اسم الحساب</h3>
+        <button onclick="closeModal('rename-member-modal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form onsubmit="saveRenameMember(event)" class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">الاسم الجديد</label>
+          <input type="text" id="rename-member-input" required class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('rename-member-modal')" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-xs">إلغاء</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs">حفظ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 6: Unlock Personal Space PIN Modal -->
+  <div id="unlock-modal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-xs w-full border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4 text-center">
+      <div class="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-900/50 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto">
+        <i class="fa-solid fa-key text-xl"></i>
+      </div>
+      <div>
+        <h3 class="text-base font-extrabold text-slate-900 dark:text-white">فتح المساحة الشخصية</h3>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">أدخل رمز PIN (الافتراضي: <span class="font-bold">1234</span>)</p>
+      </div>
+      <form onsubmit="verifyPinUnlock(event)" class="space-y-3">
+        <input type="password" id="unlock-pin-input" required placeholder="••••" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-center text-lg tracking-widest font-bold" />
+        <div class="flex justify-center gap-2">
+          <button type="button" onclick="closeModal('unlock-modal')" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-xs">إلغاء</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs">دخول</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 7: Quick Text Input Modal -->
+  <div id="input-modal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="input-modal-title" class="text-base font-extrabold text-slate-900 dark:text-white">إضافة عنصر</h3>
+        <button onclick="closeModal('input-modal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form onsubmit="submitInputModal(event)" class="space-y-3 text-sm">
+        <input type="text" id="input-modal-field" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="closeModal('input-modal')" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-xs">إلغاء</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs">حفظ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 8: Confirm Clear All Data -->
+  <div id="confirm-clear-modal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4 text-center">
+      <div class="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-900/50 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto">
+        <i class="fa-solid fa-triangle-exclamation text-xl"></i>
+      </div>
+      <div>
+        <h3 class="text-base font-extrabold text-slate-900 dark:text-white">مسح جميع البيانات؟</h3>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">سيتم تصفير كافة المهام والمواعيد والمصاريف والأعضاء والبدء من الصفر.</p>
+      </div>
+      <div class="flex justify-center gap-2">
+        <button onclick="closeModal('confirm-clear-modal')" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-xs">إلغاء</button>
+        <button onclick="clearAllDataConfirmed()" class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs">نعم، امسح الكل</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 9: Firebase & Notifications Settings -->
+  <div id="firebase-modal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-xl w-full border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-900/50 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+            <i class="fa-solid fa-fire text-lg"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900 dark:text-white">ربط Firebase وتنظيم الإشعارات</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">مزامنة لحظية للأسرة وتنبيهات المهام والأذكار</p>
+          </div>
+        </div>
+        <button onclick="closeModal('firebase-modal')" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-white">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 text-xs sm:text-sm">
+        <div class="bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-800 dark:text-slate-100">تفعيل التنبيهات المحلية (PWA / APK):</span>
+            <button onclick="requestNotificationPermission()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
+              تفعيل واختبار إشعار
+            </button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 mb-1">تنبيه الأوراد والصباح:</label>
+              <input type="time" id="notif-morning-time" value="07:00" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 mb-1">تنبيه مراجعة الأرشيف اليومي:</label>
+              <input type="time" id="notif-evening-time" value="21:30" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs" />
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-200 mb-1.5">إعدادات Firebase Config (JSON):</label>
+          <textarea id="firebase-config-input" rows="6" placeholder='{"apiKey": "...", "authDomain": "...", "projectId": "...", "messagingSenderId": "...", "appId": "..."}' class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-mono text-left dir-ltr focus:outline-none focus:ring-2 focus:ring-amber-500"></textarea>
+        </div>
+
+        <div class="flex justify-end gap-2">
+          <button onclick="closeModal('firebase-modal')" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-xs">إغلاق</button>
+          <button onclick="saveFirebaseSettings()" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs">حفظ الإعدادات</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT APPLICATION LOGIC                                          -->
+  <!-- ===================================================================== -->
+  <script>
+    const STORAGE_KEY = 'life_os_clean_v3';
+
+    function createCleanPersonalSpace() {
+      return {
+        points: 0,
+        dailyArchive: {},
+        pivotFocus: {
+          title: '',
+          description: '',
+          steps: []
+        },
+        calendarEvents: [],
+        lifeAreas: [
+          {
+            id: 'religion',
+            title: 'الدين',
+            subtitle: 'العبادات والأوراد اليومية',
+            icon: 'fa-mosque',
+            color: 'emerald',
+            note: '',
+            items: []
+          },
+          {
+            id: 'aqeedah',
+            title: 'العقيدة',
+            subtitle: 'العلم الشرعي والتزكية',
+            icon: 'fa-book-quran',
+            color: 'teal',
+            note: '',
+            items: []
+          },
+          {
+            id: 'education',
+            title: 'التعليم',
+            subtitle: 'الدراسة والمعرفة',
+            icon: 'fa-graduation-cap',
+            color: 'blue',
+            note: '',
+            items: []
+          },
+          {
+            id: 'development',
+            title: 'التطوير',
+            subtitle: 'المهارات وبناء الذات',
+            icon: 'fa-rocket',
+            color: 'indigo',
+            note: '',
+            items: []
+          },
+          {
+            id: 'body',
+            title: 'الصحة',
+            subtitle: 'اللياقة والنوم والغذاء',
+            icon: 'fa-heart-pulse',
+            color: 'rose',
+            note: '',
+            items: []
+          },
+          {
+            id: 'work',
+            title: 'العمل',
+            subtitle: 'المشاريع والرزق الحلال',
+            icon: 'fa-briefcase',
+            color: 'amber',
+            note: '',
+            items: []
+          },
+          {
+            id: 'relationships',
+            title: 'صلة الرحم',
+            subtitle: 'الأهل والعلاقات الخاصة',
+            icon: 'fa-people-group',
+            color: 'purple',
+            note: '',
+            items: []
+          }
+        ]
+      };
+    }
+
+    function createCleanFamilyData() {
+      return {
+        pivotFocus: {
+          title: '',
+          description: '',
+          steps: []
+        },
+        lifeAreas: [
+          {
+            id: 'f_religion',
+            title: 'الدين',
+            subtitle: 'العبادات والأجواء الإيمانية للبيت',
+            icon: 'fa-mosque',
+            color: 'emerald',
+            note: '',
+            items: []
+          },
+          {
+            id: 'f_education',
+            title: 'التعليم',
+            subtitle: 'المتابعة الدراسية وتنمية مهارات الأسرة',
+            icon: 'fa-graduation-cap',
+            color: 'blue',
+            note: '',
+            items: []
+          },
+          {
+            id: 'f_body',
+            title: 'الصحة',
+            subtitle: 'الغذاء الصحي والنشاط العائلي',
+            icon: 'fa-heart-pulse',
+            color: 'rose',
+            note: '',
+            items: []
+          },
+          {
+            id: 'f_budget',
+            title: 'الميزانية',
+            subtitle: 'تخطيط الدخل والادخار الأسري',
+            icon: 'fa-coins',
+            color: 'amber',
+            note: '',
+            items: []
+          },
+          {
+            id: 'f_relationships',
+            title: 'صلة الرحم',
+            subtitle: 'الزيارات والمناسبات العائلية',
+            icon: 'fa-people-arrows',
+            color: 'purple',
+            note: '',
+            items: []
+          }
+        ],
+        chores: [],
+        expenses: [],
+        calendarEvents: []
+      };
+    }
+
+    function createInitialCleanState() {
+      return {
+        activeSpace: 'personal',
+        isFamilyLocked: false,
+        activeUserId: 'u_main',
+        googleWebhookUrl: '',
+        firebaseConfig: '',
+        notificationPrefs: { morning: '07:00', evening: '21:30', enabled: false },
+        users: [
+          { id: 'u_main', name: 'حسابي', pin: '1234' }
+        ],
+        personalData: {
+          u_main: createCleanPersonalSpace()
+        },
+        familyData: createCleanFamilyData()
+      };
+    }
+
+    let state = loadState();
+    let currentPersonalSection = 'pivot'; // 'pivot' | 'calendar' | area.id
+    let currentFamilySubTab = 'operations'; // 'operations' | 'areas'
+    let currentFamilyAreaSection = 'pivot'; // 'pivot' | area.id
+    let pendingInputCallback = null;
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && parsed.users && parsed.personalData && parsed.familyData) {
+            return parsed;
+          }
+        }
+      } catch (e) {
+        console.error(e);
+      }
+      return createInitialCleanState();
+    }
+
+    function saveState(syncGoogle = false) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        if (syncGoogle && state.googleWebhookUrl) {
+          pushToGoogleSheets();
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function getActiveUser() {
+      return state.users.find(u => u.id === state.activeUserId) || state.users[0];
+    }
+
+    function getActivePersonalSpace() {
+      const user = getActiveUser();
+      if (!state.personalData[user.id]) {
+        state.personalData[user.id] = createCleanPersonalSpace();
+      }
+      if (typeof state.personalData[user.id].points !== 'number') state.personalData[user.id].points = 0;
+      if (!state.personalData[user.id].dailyArchive) state.personalData[user.id].dailyArchive = {};
+      return state.personalData[user.id];
+    }
+
+    // =========================================================================
+    // INITIALIZATION
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      initTheme();
+      const now = new Date();
+      document.getElementById('header-date-display').textContent = now.toLocaleDateString('ar-EG', {
+        weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+      });
+      renderAll();
+    });
+
+    function renderAll() {
+      renderUserSelectors();
+      applySpaceVisibility();
+      renderPersonalSpace();
+      renderFamilySpace();
+    }
+
+    // =========================================================================
+    // SPACE & PRIVACY LOCK SWITCHING
+    // =========================================================================
+    function switchMainSpace(spaceName) {
+      if (spaceName === 'personal' && state.isFamilyLocked) {
+        openUnlockModal();
+        return;
+      }
+      state.activeSpace = spaceName;
+      saveState();
+      applySpaceVisibility();
+    }
+
+    function activateFamilyLockMode() {
+      state.isFamilyLocked = true;
+      state.activeSpace = 'family';
+      saveState();
+      applySpaceVisibility();
+      showToast('تم قفل المساحة الشخصية. يظهر الآن قسم الأسرة فقط.', 'info');
+    }
+
+    function openUnlockModal() {
+      document.getElementById('unlock-pin-input').value = '';
+      openModal('unlock-modal');
+      setTimeout(() => document.getElementById('unlock-pin-input').focus(), 50);
+    }
+
+    function verifyPinUnlock(e) {
+      e.preventDefault();
+      const enteredPin = document.getElementById('unlock-pin-input').value.trim();
+      const user = getActiveUser();
+      if (enteredPin === (user.pin || '1234')) {
+        state.isFamilyLocked = false;
+        state.activeSpace = 'personal';
+        saveState();
+        closeModal('unlock-modal');
+        applySpaceVisibility();
+        showToast(`تم فتح المساحة الشخصية لـ ${user.name}`);
+      } else {
+        showToast('رمز PIN غير صحيح (الافتراضي 1234)', 'error');
+      }
+    }
+
+    function applySpaceVisibility() {
+      const personalView = document.getElementById('view-personal-space');
+      const familyView = document.getElementById('view-family-space');
+      const lockedBanner = document.getElementById('locked-mode-banner');
+
+      const tabPersonal = document.getElementById('tab-space-personal');
+      const tabFamily = document.getElementById('tab-space-family');
+      const tabLocked = document.getElementById('tab-space-locked');
+
+      if (state.isFamilyLocked) {
+        lockedBanner.classList.remove('hidden');
+        tabPersonal.className = 'flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all bg-slate-100 dark:bg-slate-800 text-slate-400 cursor-not-allowed opacity-60';
+        tabLocked.className = 'flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all bg-amber-600 text-white shadow-sm';
+      } else {
+        lockedBanner.classList.add('hidden');
+        tabLocked.className = 'flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/70 hover:bg-amber-100';
+      }
+
+      if (state.activeSpace === 'family' || state.isFamilyLocked) {
+        personalView.classList.add('hidden');
+        familyView.classList.remove('hidden');
+
+        tabFamily.className = 'flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all bg-emerald-600 text-white shadow-sm';
+        if (!state.isFamilyLocked) {
+          tabPersonal.className = 'flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700';
+        }
+      } else {
+        personalView.classList.remove('hidden');
+        familyView.classList.add('hidden');
+
+        tabPersonal.className = 'flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all bg-indigo-600 text-white shadow-sm';
+        tabFamily.className = 'flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700';
+      }
+    }
+
+    // =========================================================================
+    // USER PROFILE SWITCHER, RENAME & ADD MEMBER
+    // =========================================================================
+    function renderUserSelectors() {
+      const activeUser = getActiveUser();
+      const select = document.getElementById('active-user-select');
+      select.innerHTML = state.users.map(u => `
+        <option value="${u.id}" ${u.id === activeUser.id ? 'selected' : ''}>${escapeHTML(u.name)}</option>
+      `).join('');
+
+      document.getElementById('personal-owner-label').textContent = activeUser.name;
+
+      const pillsEl = document.getElementById('family-members-pills');
+      pillsEl.innerHTML = state.users.map(u => `
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold ${u.id === activeUser.id ? 'bg-emerald-600 text-white' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700'}">
+          <i class="fa-solid fa-user text-[10px]"></i> ${escapeHTML(u.name)}
+        </span>
+      `).join('');
+
+      const choreAssignee = document.getElementById('chore-assignee-input');
+      const choreFilter = document.getElementById('chore-filter-select');
+      const expPayer = document.getElementById('exp-payer-input');
+
+      if (choreAssignee) {
+        choreAssignee.innerHTML = state.users.map(u => `<option value="${escapeHTML(u.name)}">${escapeHTML(u.name)}</option>`).join('');
+      }
+      if (choreFilter) {
+        const prev = choreFilter.value;
+        choreFilter.innerHTML = `<option value="all">الجميع (${state.users.length})</option>` +
+          state.users.map(u => `<option value="${escapeHTML(u.name)}" ${prev === u.name ? 'selected' : ''}>${escapeHTML(u.name)}</option>`).join('');
+      }
+      if (expPayer) {
+        expPayer.innerHTML = state.users.map(u => `<option value="${escapeHTML(u.name)}" ${u.id === activeUser.id ? 'selected' : ''}>دفع: ${escapeHTML(u.name)}</option>`).join('');
+      }
+    }
+
+    function switchActiveUser(userId) {
+      state.activeUserId = userId;
+      saveState();
+      renderAll();
+      showToast(`تم التبديل إلى حساب: ${getActiveUser().name}`, 'info');
+    }
+
+    function openAddMemberModal() {
+      document.getElementById('new-member-name').value = '';
+      openModal('member-modal');
+    }
+
+    function saveNewMember(e) {
+      e.preventDefault();
+      const name = document.getElementById('new-member-name').value.trim();
+      const pin = document.getElementById('new-member-pin').value.trim() || '1234';
+      if (!name) return;
+
+      const newId = 'u_' + Date.now();
+      state.users.push({ id: newId, name, pin });
+      state.personalData[newId] = createCleanPersonalSpace();
+      state.activeUserId = newId;
+      saveState(true);
+      closeModal('member-modal');
+      renderAll();
+      showToast(`تم إنشاء حساب مستقل لـ "${name}"`);
+    }
+
+    function openRenameMemberModal() {
+      document.getElementById('rename-member-input').value = getActiveUser().name;
+      openModal('rename-member-modal');
+    }
+
+    function saveRenameMember(e) {
+      e.preventDefault();
+      const newName = document.getElementById('rename-member-input').value.trim();
+      if (!newName) return;
+      const user = getActiveUser();
+      const oldName = user.name;
+      user.name = newName;
+      state.familyData.chores.forEach(c => { if (c.assignee === oldName) c.assignee = newName; });
+      state.familyData.expenses.forEach(ex => { if (ex.paidBy === oldName) ex.paidBy = newName; });
+      saveState(true);
+      closeModal('rename-member-modal');
+      renderAll();
+      showToast('تم تحديث اسم الحساب');
+    }
+
+    // =========================================================================
+    // PERSONAL SPACE RENDERER (SEPARATED ICONS + PIVOT MAIN DASHBOARD)
+    // =========================================================================
+    const colorMap = {
+      emerald: { bg: 'bg-emerald-50 dark:bg-emerald-950/50', text: 'text-emerald-600 dark:text-emerald-400', bar: 'bg-emerald-500', activeBtn: 'bg-emerald-600 text-white' },
+      teal: { bg: 'bg-teal-50 dark:bg-teal-950/50', text: 'text-teal-600 dark:text-teal-400', bar: 'bg-teal-500', activeBtn: 'bg-teal-600 text-white' },
+      blue: { bg: 'bg-blue-50 dark:bg-blue-950/50', text: 'text-blue-600 dark:text-blue-400', bar: 'bg-blue-500', activeBtn: 'bg-blue-600 text-white' },
+      indigo: { bg: 'bg-indigo-50 dark:bg-indigo-950/50', text: 'text-indigo-600 dark:text-indigo-400', bar: 'bg-indigo-500', activeBtn: 'bg-indigo-600 text-white' },
+      rose: { bg: 'bg-rose-50 dark:bg-rose-950/50', text: 'text-rose-600 dark:text-rose-400', bar: 'bg-rose-500', activeBtn: 'bg-rose-600 text-white' },
+      amber: { bg: 'bg-amber-50 dark:bg-amber-950/50', text: 'text-amber-600 dark:text-amber-400', bar: 'bg-amber-500', activeBtn: 'bg-amber-600 text-white' },
+      purple: { bg: 'bg-purple-50 dark:bg-purple-950/50', text: 'text-purple-600 dark:text-purple-400', bar: 'bg-purple-500', activeBtn: 'bg-purple-600 text-white' }
+    };
+
+    function selectPersonalSection(sectionId) {
+      currentPersonalSection = sectionId;
+      renderPersonalSpace();
+    }
+
+    function renderPersonalSpace() {
+      const pSpace = getActivePersonalSpace();
+
+      // Overall score
+      let sumPct = 0;
+      pSpace.lifeAreas.forEach(area => {
+        const total = area.items.length;
+        const done = area.items.filter(i => i.done).length;
+        sumPct += total === 0 ? 0 : Math.round((done / total) * 100);
+      });
+      const avg = pSpace.lifeAreas.length ? Math.round(sumPct / pSpace.lifeAreas.length) : 0;
+      document.getElementById('personal-overall-score').textContent = `${avg}%`;
+      const ptsBadge = document.getElementById('personal-points-badge');
+      if (ptsBadge) ptsBadge.textContent = `${pSpace.points || 0} نقطة`;
+
+      // Icon Navigation Bar
+      const navEl = document.getElementById('personal-icon-nav');
+      const pivotBtnClass = currentPersonalSection === 'pivot'
+        ? 'bg-indigo-600 text-white shadow-sm'
+        : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700';
+
+      const calBtnClass = currentPersonalSection === 'calendar'
+        ? 'bg-indigo-600 text-white shadow-sm'
+        : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700';
+
+      navEl.innerHTML = `
+        <button onclick="selectPersonalSection('pivot')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 ${pivotBtnClass}">
+          <i class="fa-solid fa-bullseye"></i>
+          <span>النقطة المحورية</span>
+        </button>
+        ${pSpace.lifeAreas.map(area => {
+          const c = colorMap[area.color] || colorMap.indigo;
+          const active = currentPersonalSection === area.id;
+          const cls = active ? `${c.activeBtn} shadow-sm` : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700';
+          return `
+            <button onclick="selectPersonalSection('${area.id}')" class="px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${cls}">
+              <i class="fa-solid ${area.icon} ${active ? '' : c.text}"></i>
+              <span>${escapeHTML(area.title)}</span>
+            </button>
+          `;
+        }).join('')}
+        <button onclick="selectPersonalSection('calendar')" class="px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${calBtnClass}">
+          <i class="fa-solid fa-calendar-days ${currentPersonalSection === 'calendar' ? '' : 'text-indigo-500'}"></i>
+          <span>التقويم</span>
+        </button>
+        <button onclick="selectPersonalSection('archive')" class="px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${currentPersonalSection === 'archive' ? 'bg-amber-500 text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'}">
+          <i class="fa-solid fa-trophy ${currentPersonalSection === 'archive' ? '' : 'text-amber-500'}"></i>
+          <span>النقاط والأرشيف</span>
+        </button>
+      `;
+
+      // Toggle Panels
+      const pivotPanel = document.getElementById('personal-panel-pivot');
+      const areaPanel = document.getElementById('personal-panel-area');
+      const calPanel = document.getElementById('personal-panel-calendar');
+      const archPanel = document.getElementById('personal-panel-archive');
+
+      pivotPanel.classList.add('hidden');
+      areaPanel.classList.add('hidden');
+      calPanel.classList.add('hidden');
+      archPanel.classList.add('hidden');
+
+      if (currentPersonalSection === 'pivot') {
+        pivotPanel.classList.remove('hidden');
+        renderPivotBlock('personal', pSpace.pivotFocus);
+        renderMiniCalendar('personal-mini-calendar', pSpace.calendarEvents);
+        renderCompactAreaCards('personal', 'personal-summary-cards', pSpace.lifeAreas);
+      } else if (currentPersonalSection === 'calendar') {
+        calPanel.classList.remove('hidden');
+        renderCalendarBlock('personal', pSpace.calendarEvents);
+      } else if (currentPersonalSection === 'archive') {
+        archPanel.classList.remove('hidden');
+        renderArchivePanel();
+      } else {
+        areaPanel.classList.remove('hidden');
+        const selectedArea = pSpace.lifeAreas.find(a => a.id === currentPersonalSection);
+        if (selectedArea) {
+          renderFocusedAreaPanel('personal', 'personal-panel-area', selectedArea);
+        }
+      }
+    }
+
+    function renderCompactAreaCards(scope, containerId, areasList) {
+      const container = document.getElementById(containerId);
+      container.innerHTML = areasList.map(area => {
+        const c = colorMap[area.color] || colorMap.indigo;
+        const total = area.items.length;
+        const done = area.items.filter(i => i.done).length;
+        const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+        const clickHandler = scope === 'personal' ? `selectPersonalSection('${area.id}')` : `selectFamilyAreaSection('${area.id}')`;
+
+        return `
+          <button onclick="${clickHandler}" class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 shadow-sm hover:border-indigo-400 dark:hover:border-indigo-500 transition text-right flex flex-col justify-between gap-2.5 group">
+            <div class="flex items-center justify-between w-full">
+              <div class="w-9 h-9 rounded-xl ${c.bg} ${c.text} flex items-center justify-center group-hover:scale-105 transition">
+                <i class="fa-solid ${area.icon}"></i>
+              </div>
+              <span class="text-[11px] font-extrabold ${c.text}">${pct}%</span>
+            </div>
+            <div>
+              <h4 class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">${escapeHTML(area.title)}</h4>
+              <p class="text-[10px] text-slate-400 mt-0.5">${total === 0 ? 'فارغ' : `${done}/${total} منجز`}</p>
+            </div>
+            <div class="w-full h-1 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div class="h-full ${c.bar} rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderFocusedAreaPanel(scope, containerId, area) {
+      const container = document.getElementById(containerId);
+      const c = colorMap[area.color] || colorMap.indigo;
+      const total = area.items.length;
+      const done = area.items.filter(i => i.done).length;
+      const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+      const backFn = scope === 'personal' ? "selectPersonalSection('pivot')" : "selectFamilyAreaSection('pivot')";
+
+      container.innerHTML = `
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-xl ${c.bg} ${c.text} flex items-center justify-center shrink-0">
+                <i class="fa-solid ${area.icon} text-xl"></i>
+              </div>
+              <div>
+                <h3 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">${escapeHTML(area.title)}</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">${escapeHTML(area.subtitle)}</p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-extrabold ${c.text} bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-xl">${pct}% (${done}/${total})</span>
+              <button onclick="${backFn}" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold transition">
+                <i class="fa-solid fa-arrow-right ml-1"></i> رجوع
+              </button>
+            </div>
+          </div>
+
+          <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+            <div class="h-full ${c.bar} rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+          </div>
+
+          <form onsubmit="addAreaItemInline(event, '${scope}', '${area.id}')" class="flex gap-2">
+            <input type="text" id="inline-area-input-${scope}-${area.id}" required placeholder="أضف هدفاً أو عادة في ${escapeHTML(area.title)}..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition shrink-0">
+              <i class="fa-solid fa-plus ml-1"></i> إضافة
+            </button>
+          </form>
+
+          <ul class="space-y-2">
+            ${total === 0 ? `<p class="text-xs text-slate-400 text-center py-6">لا توجد عناصر مسجلة في هذا الجانب بعد.</p>` : area.items.map(item => `
+              <li class="flex items-center justify-between gap-2 group text-xs sm:text-sm py-2 px-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
+                <label class="flex items-center gap-2.5 cursor-pointer flex-1">
+                  <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleAreaItem('${scope}', '${area.id}', '${item.id}')" class="w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+                  <span class="${item.done ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-800 dark:text-slate-100 font-semibold'}">${escapeHTML(item.text)}</span>
+                </label>
+                <button onclick="deleteAreaItem('${scope}', '${area.id}', '${item.id}')" class="text-slate-400 hover:text-rose-500 text-xs p-1 transition">
+                  <i class="fa-solid fa-trash-can"></i>
+                </button>
+              </li>
+            `).join('')}
+          </ul>
+
+          <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+            <span class="text-xs text-slate-500 dark:text-slate-400 truncate">
+              <i class="fa-solid fa-note-sticky ml-1 opacity-70"></i> ${area.note ? escapeHTML(area.note) : 'لا توجد ملاحظة سريعة'}
+            </span>
+            <button onclick="promptEditAreaNote('${scope}', '${area.id}')" class="text-xs text-indigo-600 dark:text-indigo-400 font-bold hover:underline shrink-0">
+              ${area.note ? 'تعديل الملاحظة' : 'إضافة ملاحظة'}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function addAreaItemInline(e, scope, areaId) {
+      e.preventDefault();
+      const input = document.getElementById(`inline-area-input-${scope}-${areaId}`);
+      const val = input.value.trim();
+      if (!val) return;
+      const areas = scope === 'personal' ? getActivePersonalSpace().lifeAreas : state.familyData.lifeAreas;
+      const area = areas.find(a => a.id === areaId);
+      if (!area) return;
+      area.items.push({ id: 'it_' + Date.now(), text: val, done: false });
+      saveState(true);
+      if (scope === 'personal') renderPersonalSpace(); else renderFamilySpace();
+      showToast('تمت الإضافة بنجاح');
+    }
+
+    function recordPersonalAchievement(areaTitle, itemId, text, pts, isDone) {
+      const pSpace = getActivePersonalSpace();
+      const todayStr = new Date().toISOString().split('T')[0];
+      if (!pSpace.dailyArchive[todayStr]) {
+        pSpace.dailyArchive[todayStr] = { date: todayStr, points: 0, logs: [] };
+      }
+      const dayEntry = pSpace.dailyArchive[todayStr];
+      if (isDone) {
+        pSpace.points = (pSpace.points || 0) + pts;
+        dayEntry.points += pts;
+        dayEntry.logs.unshift({
+          id: itemId,
+          area: areaTitle,
+          text: text,
+          points: pts,
+          time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })
+        });
+        showToast(`+${pts} نقطة في (${areaTitle})!`);
+      } else {
+        pSpace.points = Math.max(0, (pSpace.points || 0) - pts);
+        dayEntry.points = Math.max(0, dayEntry.points - pts);
+        dayEntry.logs = dayEntry.logs.filter(l => l.id !== itemId);
+      }
+    }
+
+    function toggleAreaItem(scope, areaId, itemId) {
+      const areas = scope === 'personal' ? getActivePersonalSpace().lifeAreas : state.familyData.lifeAreas;
+      const area = areas.find(a => a.id === areaId);
+      if (!area) return;
+      const item = area.items.find(i => i.id === itemId);
+      if (item) {
+        item.done = !item.done;
+        if (scope === 'personal') {
+          recordPersonalAchievement(area.title, item.id, item.text, 10, item.done);
+        }
+        saveState(true);
+        if (scope === 'personal') renderPersonalSpace(); else renderFamilySpace();
+      }
+    }
+
+    function deleteAreaItem(scope, areaId, itemId) {
+      const areas = scope === 'personal' ? getActivePersonalSpace().lifeAreas : state.familyData.lifeAreas;
+      const area = areas.find(a => a.id === areaId);
+      if (!area) return;
+      area.items = area.items.filter(i => i.id !== itemId);
+      saveState(true);
+      if (scope === 'personal') renderPersonalSpace(); else renderFamilySpace();
+    }
+
+    function promptEditAreaNote(scope, areaId) {
+      const areas = scope === 'personal' ? getActivePersonalSpace().lifeAreas : state.familyData.lifeAreas;
+      const area = areas.find(a => a.id === areaId);
+      if (!area) return;
+      openInputModal(`ملاحظة في (${area.title})`, 'اكتب قاعدة أو ملاحظة مختصرة...', (val) => {
+        area.note = val;
+        saveState(true);
+        if (scope === 'personal') renderPersonalSpace(); else renderFamilySpace();
+      }, area.note);
+    }
+
+    // =========================================================================
+    // FAMILY SPACE RENDERER (OPERATIONS DASHBOARD + SEPARATED LIFE AREAS)
+    // =========================================================================
+    function setFamilySubTab(subTab) {
+      currentFamilySubTab = subTab;
+      const opBtn = document.getElementById('fsub-btn-operations');
+      const arBtn = document.getElementById('fsub-btn-areas');
+      const opView = document.getElementById('family-subview-operations');
+      const arView = document.getElementById('family-subview-areas');
+
+      if (subTab === 'operations') {
+        opBtn.className = 'flex-1 sm:flex-initial px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-2 bg-emerald-600 text-white shadow-sm';
+        arBtn.className = 'flex-1 sm:flex-initial px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700';
+        opView.classList.remove('hidden');
+        arView.classList.add('hidden');
+      } else {
+        arBtn.className = 'flex-1 sm:flex-initial px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-2 bg-emerald-600 text-white shadow-sm';
+        opBtn.className = 'flex-1 sm:flex-initial px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700';
+        arView.classList.remove('hidden');
+        opView.classList.add('hidden');
+      }
+    }
+
+    function selectFamilyAreaSection(sectionId) {
+      currentFamilyAreaSection = sectionId;
+      renderFamilyAreasSection();
+    }
+
+    function renderFamilySpace() {
+      const fSpace = state.familyData;
+      renderFamilyChores();
+      renderCalendarBlock('family', fSpace.calendarEvents);
+      renderFamilyExpenses();
+      renderFamilyAreasSection();
+    }
+
+    function renderFamilyAreasSection() {
+      const fSpace = state.familyData;
+      const navEl = document.getElementById('family-icon-nav');
+
+      const pivotBtnClass = currentFamilyAreaSection === 'pivot'
+        ? 'bg-emerald-600 text-white shadow-sm'
+        : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700';
+
+      navEl.innerHTML = `
+        <button onclick="selectFamilyAreaSection('pivot')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 ${pivotBtnClass}">
+          <i class="fa-solid fa-flag-checkered"></i>
+          <span>المشروع الأسري</span>
+        </button>
+        ${fSpace.lifeAreas.map(area => {
+          const c = colorMap[area.color] || colorMap.emerald;
+          const active = currentFamilyAreaSection === area.id;
+          const cls = active ? `${c.activeBtn} shadow-sm` : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700';
+          return `
+            <button onclick="selectFamilyAreaSection('${area.id}')" class="px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${cls}">
+              <i class="fa-solid ${area.icon} ${active ? '' : c.text}"></i>
+              <span>${escapeHTML(area.title)}</span>
+            </button>
+          `;
+        }).join('')}
+      `;
+
+      const pivotPanel = document.getElementById('family-panel-pivot');
+      const areaPanel = document.getElementById('family-panel-area');
+
+      if (currentFamilyAreaSection === 'pivot') {
+        pivotPanel.classList.remove('hidden');
+        areaPanel.classList.add('hidden');
+        renderPivotBlock('family', fSpace.pivotFocus);
+        renderCompactAreaCards('family', 'family-summary-cards', fSpace.lifeAreas);
+      } else {
+        pivotPanel.classList.add('hidden');
+        areaPanel.classList.remove('hidden');
+        const selectedArea = fSpace.lifeAreas.find(a => a.id === currentFamilyAreaSection);
+        if (selectedArea) {
+          renderFocusedAreaPanel('family', 'family-panel-area', selectedArea);
+        }
+      }
+    }
+
+    // =========================================================================
+    // PIVOT & CALENDAR HELPERS
+    // =========================================================================
+    function renderPivotBlock(scope, pivotObj) {
+      const titleEl = document.getElementById(`${scope}-pivot-title`);
+      const descEl = document.getElementById(`${scope}-pivot-desc`);
+
+      titleEl.textContent = pivotObj.title || (scope === 'personal' ? 'لم يتم تحديد النقطة المحورية بعد' : 'لم يتم تحديد المشروع الأسري بعد');
+      descEl.textContent = pivotObj.description || 'اضغط على زر التعديل بالأعلى لتحديد هدفك المحوري الحالي.';
+
+      const total = pivotObj.steps.length;
+      const done = pivotObj.steps.filter(s => s.done).length;
+      const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+
+      document.getElementById(`${scope}-pivot-pct`).textContent = `${pct}% (${done}/${total})`;
+      document.getElementById(`${scope}-pivot-bar`).style.width = `${pct}%`;
+
+      const listEl = document.getElementById(`${scope}-pivot-steps`);
+      if (total === 0) {
+        listEl.innerHTML = `<li class="text-xs text-white/60 text-center py-3">لا توجد خطوات تنفيذية بعد.</li>`;
+        return;
+      }
+
+      listEl.innerHTML = pivotObj.steps.map(step => `
+        <li class="flex items-center justify-between gap-2 bg-white/10 hover:bg-white/15 px-3 py-2 rounded-lg transition">
+          <label class="flex items-center gap-2.5 cursor-pointer flex-1">
+            <input type="checkbox" ${step.done ? 'checked' : ''} onchange="togglePivotStep('${scope}', '${step.id}')" class="w-4 h-4 rounded accent-amber-400 cursor-pointer" />
+            <span class="text-xs sm:text-sm ${step.done ? 'line-through opacity-60' : 'text-white font-medium'}">${escapeHTML(step.text)}</span>
+          </label>
+          <button onclick="deletePivotStep('${scope}', '${step.id}')" class="text-white/60 hover:text-rose-300 text-xs px-1" title="حذف">
+            <i class="fa-solid fa-trash-can"></i>
+          </button>
+        </li>
+      `).join('');
+    }
+
+    function togglePivotStep(scope, stepId) {
+      const pivotObj = scope === 'personal' ? getActivePersonalSpace().pivotFocus : state.familyData.pivotFocus;
+      const step = pivotObj.steps.find(s => s.id === stepId);
+      if (step) {
+        step.done = !step.done;
+        if (scope === 'personal') {
+          recordPersonalAchievement('النقطة المحورية', step.id, step.text, 20, step.done);
+        }
+        saveState(true);
+        if (scope === 'personal') renderPersonalSpace(); else renderPivotBlock(scope, pivotObj);
+      }
+    }
+
+    function deletePivotStep(scope, stepId) {
+      const pivotObj = scope === 'personal' ? getActivePersonalSpace().pivotFocus : state.familyData.pivotFocus;
+      pivotObj.steps = pivotObj.steps.filter(s => s.id !== stepId);
+      saveState(true);
+      renderPivotBlock(scope, pivotObj);
+    }
+
+    function promptAddPivotStep(scope) {
+      openInputModal(
+        scope === 'personal' ? 'إضافة خطوة للنقطة المحورية' : 'إضافة خطوة للمشروع الأسري',
+        'اكتب الخطوة التنفيذية...',
+        (val) => {
+          const pivotObj = scope === 'personal' ? getActivePersonalSpace().pivotFocus : state.familyData.pivotFocus;
+          pivotObj.steps.push({ id: 'st_' + Date.now(), text: val, done: false });
+          saveState(true);
+          renderPivotBlock(scope, pivotObj);
+          showToast('تمت إضافة الخطوة');
+        }
+      );
+    }
+
+    function openEditPivotModal(scope) {
+      const pivotObj = scope === 'personal' ? getActivePersonalSpace().pivotFocus : state.familyData.pivotFocus;
+      document.getElementById('pivot-scope-input').value = scope;
+      document.getElementById('pivot-modal-heading').textContent = scope === 'personal' ? 'تعديل النقطة المحورية الشخصية' : 'تعديل المشروع الأسري المحوري';
+      document.getElementById('edit-pivot-title').value = pivotObj.title;
+      document.getElementById('edit-pivot-desc').value = pivotObj.description;
+      openModal('pivot-modal');
+    }
+
+    function savePivotEdit(e) {
+      e.preventDefault();
+      const scope = document.getElementById('pivot-scope-input').value;
+      const pivotObj = scope === 'personal' ? getActivePersonalSpace().pivotFocus : state.familyData.pivotFocus;
+      pivotObj.title = document.getElementById('edit-pivot-title').value.trim();
+      pivotObj.description = document.getElementById('edit-pivot-desc').value.trim();
+      saveState(true);
+      renderPivotBlock(scope, pivotObj);
+      closeModal('pivot-modal');
+      showToast('تم حفظ التعديلات');
+    }
+
+    function renderMiniCalendar(containerId, eventsList) {
+      const container = document.getElementById(containerId);
+      const sorted = [...eventsList].sort((a, b) => new Date(a.date) - new Date(b.date)).slice(0, 3);
+      if (sorted.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">لا توجد مواعيد مسجلة.</p>`;
+        return;
+      }
+      container.innerHTML = sorted.map(ev => `
+        <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
+          <div class="flex items-center gap-2 min-w-0">
+            <i class="fa-solid ${ev.type === 'birthday' ? 'fa-cake-candles text-pink-500' : 'fa-calendar-check text-blue-500'} text-xs shrink-0"></i>
+            <span class="text-xs font-bold truncate">${escapeHTML(ev.title)}</span>
+          </div>
+          <span class="text-[10px] text-slate-400 shrink-0">${ev.date}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderCalendarBlock(scope, eventsList) {
+      const container = document.getElementById(`${scope}-calendar-list`);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      const sorted = [...eventsList].sort((a, b) => new Date(a.date) - new Date(b.date));
+      if (sorted.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-400 text-center py-6 col-span-full">لا توجد مواعيد أو أعياد ميلاد مسجلة.</p>`;
+        return;
+      }
+
+      container.innerHTML = sorted.map(ev => {
+        const evDate = new Date(ev.date + 'T00:00:00');
+        const diffDays = Math.round((evDate - today) / (1000 * 60 * 60 * 24));
+        let badgeText = diffDays < 0 ? `منذ ${Math.abs(diffDays)} يوم` : diffDays === 0 ? 'اليوم!' : diffDays === 1 ? 'غداً' : `باقي ${diffDays} يوم`;
+        let badgeClass = diffDays === 0 ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/60 dark:text-rose-300' : diffDays === 1 ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/60 dark:text-amber-300' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300';
+        const isBirthday = ev.type === 'birthday';
+
+        return `
+          <div class="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${isBirthday ? 'bg-pink-100 text-pink-600 dark:bg-pink-950/70 dark:text-pink-400' : 'bg-blue-100 text-blue-600 dark:bg-blue-950/70 dark:text-blue-400'}">
+                <i class="fa-solid ${isBirthday ? 'fa-cake-candles' : 'fa-calendar-check'} text-xs"></i>
+              </div>
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">${escapeHTML(ev.title)}</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">${ev.date}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold ${badgeClass}">${badgeText}</span>
+              <button onclick="deleteEvent('${scope}', '${ev.id}')" class="text-slate-400 hover:text-rose-500 text-xs p-1">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openAddEventModal(scope) {
+      document.getElementById('event-scope-input').value = scope;
+      document.getElementById('event-modal-heading').textContent = scope === 'personal' ? 'إضافة موعد شخصي' : 'إضافة مناسبة عائلية';
+      document.getElementById('event-title-input').value = '';
+      document.getElementById('event-date-input').value = new Date().toISOString().split('T')[0];
+      openModal('event-modal');
+    }
+
+    function saveNewEvent(e) {
+      e.preventDefault();
+      const scope = document.getElementById('event-scope-input').value;
+      const type = document.getElementById('event-type-input').value;
+      const title = document.getElementById('event-title-input').value.trim();
+      const date = document.getElementById('event-date-input').value;
+
+      const list = scope === 'personal' ? getActivePersonalSpace().calendarEvents : state.familyData.calendarEvents;
+      list.push({ id: 'ev_' + Date.now(), type, title, date });
+      saveState(true);
+      if (scope === 'personal') renderPersonalSpace(); else renderCalendarBlock('family', list);
+      closeModal('event-modal');
+      showToast('تمت إضافة الحدث');
+    }
+
+    function deleteEvent(scope, id) {
+      if (scope === 'personal') {
+        const pSpace = getActivePersonalSpace();
+        pSpace.calendarEvents = pSpace.calendarEvents.filter(e => e.id !== id);
+        renderPersonalSpace();
+      } else {
+        state.familyData.calendarEvents = state.familyData.calendarEvents.filter(e => e.id !== id);
+        renderCalendarBlock('family', state.familyData.calendarEvents);
+      }
+      saveState(true);
+    }
+
+    // =========================================================================
+    // FAMILY CHORES & EXPENSES LOGIC
+    // =========================================================================
+    function renderFamilyChores() {
+      const container = document.getElementById('family-chores-list');
+      const filter = document.getElementById('chore-filter-select').value;
+      const chores = state.familyData.chores;
+      const filtered = filter === 'all' ? chores : chores.filter(c => c.assignee === filter);
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">لا توجد مهام منزلية مسجلة.</p>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(c => `
+        <div class="flex items-center justify-between gap-2.5 p-2.5 rounded-xl border ${c.done ? 'bg-slate-50/70 dark:bg-slate-800/30 border-slate-100 dark:border-slate-800' : 'bg-white dark:bg-slate-800/70 border-slate-200 dark:border-slate-700'}">
+          <label class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
+            <input type="checkbox" ${c.done ? 'checked' : ''} onchange="toggleFamilyChore('${c.id}')" class="w-4 h-4 rounded accent-emerald-600 cursor-pointer shrink-0" />
+            <span class="text-xs font-bold truncate ${c.done ? 'line-through text-slate-400' : 'text-slate-800 dark:text-slate-100'}">${escapeHTML(c.title)}</span>
+          </label>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300">${escapeHTML(c.assignee)}</span>
+            <span class="text-[10px] text-slate-400 hidden sm:inline">${escapeHTML(c.freq)}</span>
+            <button onclick="deleteFamilyChore('${c.id}')" class="text-slate-400 hover:text-rose-500 text-xs p-1"><i class="fa-solid fa-trash-can"></i></button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addFamilyChore(e) {
+      e.preventDefault();
+      const title = document.getElementById('chore-title-input').value.trim();
+      const assignee = document.getElementById('chore-assignee-input').value;
+      const freq = document.getElementById('chore-freq-input').value;
+
+      state.familyData.chores.unshift({ id: 'ch_' + Date.now(), title, assignee, freq, done: false });
+      document.getElementById('chore-title-input').value = '';
+      saveState(true);
+      renderFamilyChores();
+      showToast('تمت إضافة المهمة المنزلية');
+    }
+
+    function toggleFamilyChore(id) {
+      const c = state.familyData.chores.find(item => item.id === id);
+      if (c) {
+        c.done = !c.done;
+        saveState(true);
+        renderFamilyChores();
+      }
+    }
+
+    function deleteFamilyChore(id) {
+      state.familyData.chores = state.familyData.chores.filter(c => c.id !== id);
+      saveState(true);
+      renderFamilyChores();
+    }
+
+    function renderFamilyExpenses() {
+      const tbody = document.getElementById('family-expenses-tbody');
+      const expenses = state.familyData.expenses;
+      const total = expenses.reduce((acc, item) => acc + Number(item.amount || 0), 0);
+
+      document.getElementById('family-expenses-total').textContent = `${total.toLocaleString('ar-EG')} ج.م`;
+
+      if (expenses.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400">لا توجد مصاريف مسجلة بعد.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = expenses.map(ex => `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+          <td class="py-2.5 px-3 font-bold text-slate-800 dark:text-slate-100">${escapeHTML(ex.title)}</td>
+          <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${escapeHTML(ex.category)}</span></td>
+          <td class="py-2.5 px-3 font-semibold text-slate-700 dark:text-slate-300">${escapeHTML(ex.paidBy)}</td>
+          <td class="py-2.5 px-3 text-[11px] text-slate-500">${escapeHTML(ex.date)}</td>
+          <td class="py-2.5 px-3 font-extrabold text-emerald-600 dark:text-emerald-400">${Number(ex.amount).toLocaleString('ar-EG')} ج.م</td>
+          <td class="py-2.5 px-3 text-center">
+            <button onclick="deleteFamilyExpense('${ex.id}')" class="text-slate-400 hover:text-rose-500 p-1"><i class="fa-solid fa-trash-can"></i></button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function addFamilyExpense(e) {
+      e.preventDefault();
+      const title = document.getElementById('exp-title-input').value.trim();
+      const amount = parseFloat(document.getElementById('exp-amount-input').value);
+      const category = document.getElementById('exp-cat-input').value;
+      const paidBy = document.getElementById('exp-payer-input').value;
+
+      state.familyData.expenses.unshift({
+        id: 'ex_' + Date.now(),
+        title,
+        category,
+        paidBy,
+        date: new Date().toISOString().split('T')[0],
+        amount
+      });
+
+      document.getElementById('exp-title-input').value = '';
+      document.getElementById('exp-amount-input').value = '';
+      saveState(true);
+      renderFamilyExpenses();
+      showToast('تم تسجيل المصروف');
+    }
+
+    function deleteFamilyExpense(id) {
+      state.familyData.expenses = state.familyData.expenses.filter(ex => ex.id !== id);
+      saveState(true);
+      renderFamilyExpenses();
+    }
+
+    // =========================================================================
+    // GOOGLE SHEETS SYNC, JSON EXPORT/IMPORT & HELPERS
+    // =========================================================================
+    function openGoogleModal() {
+      document.getElementById('google-webhook-input').value = state.googleWebhookUrl || '';
+      openModal('google-modal');
+    }
+
+    async function saveGoogleWebhook() {
+      const url = document.getElementById('google-webhook-input').value.trim();
+      state.googleWebhookUrl = url;
+      saveState();
+      if (!url) {
+        showToast('تم مسح رابط جوجل والاعتماد على التخزين المحلي', 'info');
+        closeModal('google-modal');
+        return;
+      }
+      await pushToGoogleSheets();
+      closeModal('google-modal');
+    }
+
+    async function pushToGoogleSheets() {
+      if (!state.googleWebhookUrl) return;
+      try {
+        await fetch(state.googleWebhookUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            personalData: state.personalData,
+            familyData: state.familyData
+          })
+        });
+        showToast('تمت المزامنة مع Google Sheets');
+      } catch (err) {
+        showToast('تعذر الاتصال بجوجل، تم الحفظ محلياً', 'error');
+      }
+    }
+
+    function copyAppsScriptCode() {
+      const codeText = document.getElementById('apps-script-code').textContent;
+      const temp = document.createElement('textarea');
+      temp.value = codeText;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+      showToast('تم نسخ الكود');
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `LifeOS_Backup_${new Date().toISOString().split('T')[0]}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('تم تصدير النسخة الاحتياطية');
+    }
+
+    function importJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (parsed && parsed.personalData && parsed.familyData) {
+            state = parsed;
+            saveState(true);
+            renderAll();
+            showToast('تم استيراد البيانات بنجاح');
+          } else {
+            showToast('ملف JSON غير متوافق', 'error');
+          }
+        } catch (err) {
+          showToast('خطأ في قراءة الملف', 'error');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    function openConfirmClearModal() {
+      openModal('confirm-clear-modal');
+    }
+
+    function clearAllDataConfirmed() {
+      state = createInitialCleanState();
+      currentPersonalSection = 'pivot';
+      currentFamilyAreaSection = 'pivot';
+      saveState();
+      closeModal('confirm-clear-modal');
+      renderAll();
+      showToast('تم مسح جميع البيانات والبدء من الصفر', 'info');
+    }
+
+    function initTheme() {
+      try {
+        const savedTheme = localStorage.getItem('life_os_theme');
+        if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.classList.add('dark');
+          updateThemeIcons(true);
+        }
+      } catch (e) {}
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      try { localStorage.setItem('life_os_theme', isDark ? 'dark' : 'light'); } catch (e) {}
+      updateThemeIcons(isDark);
+    }
+
+    function updateThemeIcons(isDark) {
+      const cls = isDark ? 'fa-solid fa-sun text-amber-400' : 'fa-solid fa-moon';
+      const d = document.getElementById('theme-icon-desktop');
+      const m = document.getElementById('theme-icon-mobile');
+      if (d) d.className = cls;
+      if (m) m.className = cls;
+    }
+
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function openInputModal(title, placeholder, callback, initialValue = '') {
+      document.getElementById('input-modal-title').textContent = title;
+      const field = document.getElementById('input-modal-field');
+      field.placeholder = placeholder;
+      field.value = initialValue;
+      pendingInputCallback = callback;
+      openModal('input-modal');
+      setTimeout(() => field.focus(), 50);
+    }
+
+    function submitInputModal(e) {
+      e.preventDefault();
+      const val = document.getElementById('input-modal-field').value.trim();
+      if (val && pendingInputCallback) pendingInputCallback(val);
+      pendingInputCallback = null;
+      closeModal('input-modal');
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = { success: 'bg-emerald-600 text-white', info: 'bg-indigo-600 text-white', error: 'bg-rose-600 text-white' };
+      toast.className = `${colors[type] || colors.success} px-4 py-3 rounded-2xl shadow-lg text-xs sm:text-sm font-bold flex items-center gap-2 transition-all duration-300`;
+      toast.innerHTML = `<i class="fa-solid ${type === 'error' ? 'fa-circle-exclamation' : 'fa-circle-check'}"></i><span>${escapeHTML(message)}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 3200);
+    }
+
+    // =========================================================================
+    // POINTS, WEEKLY SUMMARY, WEAK-SPOT ANALYSIS & DAILY ARCHIVE
+    // =========================================================================
+    function renderArchivePanel() {
+      const pSpace = getActivePersonalSpace();
+      const container = document.getElementById('personal-panel-archive');
+      const todayStr = new Date().toISOString().split('T')[0];
+      const archiveMap = pSpace.dailyArchive || {};
+      const todayPoints = archiveMap[todayStr] ? archiveMap[todayStr].points : 0;
+
+      // Last 7 days points & completed count
+      const now = new Date();
+      let weekPoints = 0;
+      let weekTasks = 0;
+      Object.keys(archiveMap).forEach(dStr => {
+        const d = new Date(dStr + 'T00:00:00');
+        const diff = (now - d) / (1000 * 60 * 60 * 24);
+        if (diff >= 0 && diff < 7) {
+          weekPoints += archiveMap[dStr].points || 0;
+          weekTasks += (archiveMap[dStr].logs || []).length;
+        }
+      });
+
+      // Weak-spot analysis: areas with incomplete tasks or lowest percentage
+      const areasAnalysis = pSpace.lifeAreas.map(area => {
+        const total = area.items.length;
+        const done = area.items.filter(i => i.done).length;
+        const pending = total - done;
+        const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+        return { id: area.id, title: area.title, icon: area.icon, color: area.color, total, done, pending, pct };
+      }).sort((a, b) => (b.pending - a.pending) || (a.pct - b.pct));
+
+      const sortedDates = Object.keys(archiveMap).sort((a, b) => b.localeCompare(a));
+
+      container.innerHTML = `
+        <!-- Top Points Summary Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="bg-gradient-to-br from-amber-500 to-orange-600 rounded-2xl p-5 text-white shadow-md">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-bold text-amber-100">رصيد النقاط الكلي</span>
+              <i class="fa-solid fa-trophy text-amber-200 text-lg"></i>
+            </div>
+            <p class="text-2xl sm:text-3xl font-extrabold">${pSpace.points || 0} <span class="text-xs font-semibold">نقطة</span></p>
+          </div>
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-bold text-slate-500">نقاط اليوم</span>
+              <i class="fa-solid fa-calendar-day text-indigo-500"></i>
+            </div>
+            <p class="text-2xl font-extrabold text-slate-900 dark:text-white">${todayPoints} <span class="text-xs text-slate-400">نقطة</span></p>
+          </div>
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-bold text-slate-500">إنجاز آخر 7 أيام</span>
+              <i class="fa-solid fa-chart-line text-emerald-500"></i>
+            </div>
+            <p class="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">${weekPoints} <span class="text-xs text-slate-400">نقطة (${weekTasks} مهام)</span></p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Weak-spot / Incomplete Tracker (5 cols) -->
+          <section class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+                <i class="fa-solid fa-crosshairs text-sm"></i>
+              </div>
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">أين التقصير؟ (تحتاج للضغط عليها)</h3>
+                <p class="text-[11px] text-slate-500">ترتيب الجوانب حسب المهام غير المكتملة</p>
+              </div>
+            </div>
+            <div class="space-y-2">
+              ${areasAnalysis.map(a => `
+                <button onclick="selectPersonalSection('${a.id}')" class="w-full flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 transition text-right">
+                  <div class="flex items-center gap-2.5">
+                    <i class="fa-solid ${a.icon} text-xs ${(colorMap[a.color] || colorMap.indigo).text}"></i>
+                    <span class="text-xs font-bold text-slate-800 dark:text-slate-100">${escapeHTML(a.title)}</span>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    ${a.pending > 0
+                      ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-rose-100 text-rose-700 dark:bg-rose-950/80 dark:text-rose-300">متبقي ${a.pending}</span>`
+                      : `<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">${a.total === 0 ? 'لم يُضف مهام' : 'مكتمل 100%'}</span>`}
+                  </div>
+                </button>
+              `).join('')}
+            </div>
+          </section>
+
+          <!-- Daily Archive Log (7 cols) -->
+          <section class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                  <i class="fa-solid fa-box-archive text-sm"></i>
+                </div>
+                <div>
+                  <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">أرشيف الأيام بالتاريخ</h3>
+                  <p class="text-[11px] text-slate-500">كل ما أنجزته موثقاً بالتاريخ والنقاط</p>
+                </div>
+              </div>
+            </div>
+            <div class="space-y-3 max-h-80 overflow-y-auto pr-1">
+              ${sortedDates.length === 0 ? `<p class="text-xs text-slate-400 text-center py-8">لا يوجد سجل أرشيف بعد. أنجز أي مهمة أو خطوة ليتم تسجيلها هنا تلقائياً.</p>` : sortedDates.map(dStr => {
+                const day = archiveMap[dStr];
+                const logs = day.logs || [];
+                return `
+                  <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-extrabold text-slate-900 dark:text-white"><i class="fa-regular fa-calendar ml-1 text-indigo-500"></i> ${dStr}</span>
+                      <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300">+${day.points} نقطة</span>
+                    </div>
+                    ${logs.length === 0 ? `<p class="text-[11px] text-slate-400">لا توجد مهام مسجلة لهذا اليوم.</p>` : `
+                      <ul class="space-y-1">
+                        ${logs.map(l => `
+                          <li class="flex items-center justify-between text-[11px] text-slate-700 dark:text-slate-300">
+                            <span><strong class="text-indigo-600 dark:text-indigo-400">[${escapeHTML(l.area)}]</strong> ${escapeHTML(l.text)}</span>
+                            <span class="text-slate-400 shrink-0 mr-2">${l.time || ''} (+${l.points})</span>
+                          </li>
+                        `).join('')}
+                      </ul>
+                    `}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // FIREBASE & NOTIFICATIONS MODAL LOGIC
+    // =========================================================================
+    function openFirebaseModal() {
+      document.getElementById('firebase-config-input').value = state.firebaseConfig || '';
+      if (state.notificationPrefs) {
+        document.getElementById('notif-morning-time').value = state.notificationPrefs.morning || '07:00';
+        document.getElementById('notif-evening-time').value = state.notificationPrefs.evening || '21:30';
+      }
+      openModal('firebase-modal');
+    }
+
+    function saveFirebaseSettings() {
+      state.firebaseConfig = document.getElementById('firebase-config-input').value.trim();
+      state.notificationPrefs = {
+        morning: document.getElementById('notif-morning-time').value,
+        evening: document.getElementById('notif-evening-time').value,
+        enabled: true
+      };
+      saveState();
+      closeModal('firebase-modal');
+      showToast('تم حفظ إعدادات Firebase والإشعارات');
+    }
+
+    function requestNotificationPermission() {
+      if (typeof Notification === 'undefined') {
+        showToast('التنبيهات المحلية ستعمل تلقائياً عند التثبيت كـ APK', 'info');
+        return;
+      }
+      if (Notification.permission === 'granted') {
+        new Notification('نظام الحياة والأسرة (Life OS)', { body: 'الإشعارات مفعلة وجاهزة لتذكيرك بأهدافك ومهامك!' });
+        showToast('تم إرسال إشعار تجريبي');
+      } else {
+        Notification.requestPermission().then(perm => {
+          if (perm === 'granted') {
+            new Notification('نظام الحياة والأسرة (Life OS)', { body: 'تم تفعيل الإشعارات بنجاح!' });
+            showToast('تم تفعيل الإشعارات');
+          } else {
+            showToast('تم حفظ التوقيتات للتطبيق عند تثبيته على الموبايل', 'info');
+          }
+        }).catch(() => showToast('تم حفظ التوقيتات', 'info'));
+      }
+    }
+
+    function escapeHTML(str) {
+      if (str === null || str === undefined) return '';
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>
